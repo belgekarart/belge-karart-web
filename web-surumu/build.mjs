@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } f
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { ILETISIM, KAYNAK_KOD, SITE } from './ayar.mjs';
+import { ILETISIM, KAYNAK_KOD, SITE, SITE_KAYNAK_KOD } from './ayar.mjs';
 
 const kok = dirname(fileURLToPath(import.meta.url));
 const yol = (...p) => join(kok, ...p);
@@ -128,7 +128,7 @@ ${anaSayfa ? `<script type="module" src="${js}"></script>\n` : ''}${veri.join('\
 <main id="icerik">
 ${govde}
 </main>
-<footer class="dip"><p>Belge Karart, ücretsiz ve reklamsızdır. <a href="${KAYNAK_KOD}">Android uygulamasının kaynak kodu açıktır.</a></p><p><a href="${onek}gizlilik.html">Gizlilik</a> <a href="mailto:${ILETISIM}?subject=Belge%20Karart">Sorun bildirin</a></p></footer>
+<footer class="dip"><p>Belge Karart, ücretsiz ve reklamsızdır. <a href="${SITE_KAYNAK_KOD}">Bu sitenin</a> ve <a href="${KAYNAK_KOD}">Android uygulamasının</a> kaynak kodu açıktır.</p><p><a href="${onek}gizlilik.html">Gizlilik</a> <a href="mailto:${ILETISIM}?subject=Belge%20Karart">Sorun bildirin</a></p></footer>
 </body>
 </html>
 `;
