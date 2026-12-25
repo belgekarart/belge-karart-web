@@ -1,0 +1,18 @@
+{
+  "name": "belge-karart-web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs --test",
+    "typecheck": "tsc --noEmit",
+    "dev": "node sunucu.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3"
+  }
+}
