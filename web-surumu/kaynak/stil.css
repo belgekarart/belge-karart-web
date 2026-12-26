@@ -712,7 +712,7 @@ tbody th {
     border: 0;
   }
 
-  .tablo td:last-child {
+  .tablo td:nth-child(3) {
     color: var(--uyari);
   }
 }

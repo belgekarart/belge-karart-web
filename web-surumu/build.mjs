@@ -114,7 +114,11 @@ function sayfaUret(kaynakYolu) {
 <meta property="og:title" content="${kacis(bilgi.baslik)}">
 <meta property="og:description" content="${kacis(bilgi.aciklama)}">
 <meta property="og:url" content="${adres}">
-<meta property="og:image" content="${SITE}ikon-512.png">
+<meta property="og:image" content="${SITE}onizleme.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Numarası siyah kutuyla kapatılmış uydurma bir üyelik kartı">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="${onek}ikon-512.png" type="image/png">
 <link rel="apple-touch-icon" href="${onek}ikon-512.png">
 <link rel="manifest" href="${onek}manifest.webmanifest">
@@ -148,6 +152,7 @@ writeFileSync(
     .map((s) => `<url><loc>${s.adres}</loc></url>`)
     .join('\n')}\n</urlset>\n`
 );
+writeFileSync(join(cikti, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
 writeFileSync(
   join(cikti, 'manifest.webmanifest'),
   JSON.stringify({
