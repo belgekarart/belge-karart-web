@@ -34,7 +34,7 @@ export const EN_UZUN_KENAR = 4096;
 const JPEG_KALITESI = 0.88;
 /** Bundan büyük görüntü açılmaz (sekmeyi çökertmesin). */
 const EN_COK_PIKSEL = 120_000_000;
-const EN_COK_BAYT = 60 * 1024 * 1024;
+export const EN_COK_BAYT = 60 * 1024 * 1024;
 /** Bellek için denetim bu kadar satırlık şeritlerle yapılır. */
 const SERIT = 256;
 /**
@@ -52,6 +52,8 @@ const TUVAL_SIYAH_UST_SINIRI = 2;
 export type HataKodu =
   | 'tur'
   | 'pdf'
+  | 'pdfSifreli'
+  | 'pdfYuklenemedi'
   | 'heic'
   | 'buyuk'
   | 'acilamadi'
@@ -123,12 +125,15 @@ async function gorseliCoz(blob: Blob): Promise<HTMLImageElement> {
   }
 }
 
+export function pdfMi(dosya: Blob & { name?: string }): boolean {
+  return dosya.type === 'application/pdf' || (dosya.name ?? '').toLowerCase().endsWith('.pdf');
+}
+
 /** Kullanıcının seçtiği dosyayı en çok 4096 piksellik, düz bir tuvale açar. */
 export async function belgeyiAc(dosya: Blob & { name?: string }): Promise<HTMLCanvasElement> {
   const ad = (dosya.name ?? '').toLowerCase();
-  if (dosya.type === 'application/pdf' || ad.endsWith('.pdf')) {
-    throw new MotorHatasi('pdf', 'PDF desteklenmiyor');
-  }
+  // PDF buraya gelmez, `pdfSecici.ts` açar; gelirse görüntü sanılmasın.
+  if (pdfMi(dosya)) throw new MotorHatasi('pdf', 'PDF görüntü olarak açılamaz');
   // SVG bilerek dışarıda: görüntü değil, içinde başka içerik taşıyabilen belgedir.
   const turuVar = dosya.type !== '';
   if (turuVar && (!dosya.type.startsWith('image/') || dosya.type.startsWith('image/svg'))) {
@@ -352,9 +357,15 @@ function yumusat(gri: Uint8Array, { width, height }: PixelSize): void {
   }
 }
 
+/** PDF net çizilir ve yazısı küçüktür (6 punto); 1280'lik ızgara satırı yarım bulabiliyor. */
+const PDF_IZGARASI = 2000;
+
 /** Yalnız yazı bloğu araması için küçük gri kopya; çıktıya girmez. */
-export function yaziIzgarasi(kaynak: HTMLCanvasElement): { gray: Uint8Array; size: PixelSize } {
-  const kucuk = kucult(kaynak, TEXT_GRID_MAX_EDGE);
+export function yaziIzgarasi(
+  kaynak: HTMLCanvasElement,
+  pdf = false
+): { gray: Uint8Array; size: PixelSize } {
+  const kucuk = kucult(kaynak, pdf ? PDF_IZGARASI : TEXT_GRID_MAX_EDGE);
   try {
     const size = boyutu(kucuk);
     const ctx = kucuk.getContext('2d', { alpha: false });

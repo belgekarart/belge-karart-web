@@ -37,10 +37,13 @@ const KAYAN_DOKUNUS = 16;
 const EN_COK_YAKINLIK = 6;
 
 export const HATA_METNI: Readonly<Record<HataKodu, string>> = {
-  tur: 'Bu dosya bir fotoğraf değil. JPG, PNG ya da WebP seçin.',
-  pdf: 'Bu sayfa PDF açamıyor. PDF’in ekran görüntüsünü alıp onu seçin.',
+  tur: 'Bu dosya açılamıyor. JPG, PNG, WebP ya da PDF seçin.',
+  pdf: 'Bu PDF burada tam olarak gösterilemiyor. Ekran görüntüsünü alıp onu seçin.',
+  pdfSifreli: 'Bu PDF şifreli. Şifresiyle açın, ekran görüntüsünü alıp onu seçin.',
+  pdfYuklenemedi:
+    'PDF açıcı çalışmadı. PDF’in ekran görüntüsünü seçin ya da interneti açıp sayfayı yenileyin.',
   heic: 'Tarayıcınız HEIC fotoğrafını açamıyor. Fotoğrafın ekran görüntüsünü alıp onu seçin.',
-  buyuk: 'Fotoğraf çok büyük. Daha küçük bir kopyasını ya da ekran görüntüsünü seçin.',
+  buyuk: 'Dosya çok büyük. Daha küçük bir kopyasını ya da ekran görüntüsünü seçin.',
   acilamadi: 'Fotoğraf açılamadı. Dosya bozuk olabilir; başka bir kopyasını deneyin.',
   tuval: 'Tarayıcının belleği yetmedi. Diğer sekmeleri kapatıp yeniden deneyin.',
   kutu: 'Karartma uygulanamadı ve dosya üretilmedi. Belgeyi yeniden açıp deneyin.',
@@ -568,11 +571,13 @@ export function duzenleyiciKur(hataGoster: (metin: string) => void) {
     kok.close();
   });
 
-  async function ac(dosya: Blob & { name?: string }): Promise<void> {
+  /** Fotoğraf dosyasını ya da PDF'ten çizilmiş sayfayı açar; tuvali kendisi bırakır. */
+  async function ac(belge: (Blob & { name?: string }) | HTMLCanvasElement): Promise<void> {
     if (!('showModal' in kok)) throw new MotorHatasi('eski', 'dialog desteklenmiyor');
     bosalt();
     const buOturum = oturum;
-    const acilan = await belgeyiAc(dosya);
+    const pdf = belge instanceof HTMLCanvasElement;
+    const acilan = pdf ? belge : await belgeyiAc(belge);
     if (buOturum !== oturum) {
       tuvaliBirak(acilan);
       return;
@@ -593,7 +598,7 @@ export function duzenleyiciKur(hataGoster: (metin: string) => void) {
     await sonrakiKare();
     if (buOturum !== oturum) return;
     try {
-      const { gray, size } = yaziIzgarasi(acilan);
+      const { gray, size } = yaziIzgarasi(acilan, pdf);
       const bulunan = await searchTextBlocks(gray, size, () => buOturum !== oturum);
       if (!bulunan || buOturum !== oturum) return;
       bloklar = bulunan.map((b) => scaleBlockToSource(b, size, belgeBoyutu()));

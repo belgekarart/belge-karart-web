@@ -60,14 +60,16 @@ mkdirSync(cikti, { recursive: true });
 cpSync(yol('statik'), cikti, { recursive: true });
 
 const ozet = (veri) => createHash('sha256').update(veri).digest('hex').slice(0, 10);
-async function paketle(giris, ad, uzanti) {
+async function paketle(giris, ad, uzanti, { sabitler, ust } = {}) {
   const { outputFiles } = await build({
     entryPoints: [yol(giris)],
     bundle: true,
     minify: true,
     format: uzanti === 'js' ? 'esm' : undefined,
     target: ['chrome100', 'safari15.4', 'firefox100'],
-    external: ['*.woff2'],
+    external: ['*.woff2', './pdf-*.js'],
+    define: sabitler,
+    banner: ust && { [uzanti]: ust },
     write: false,
   });
   const icerik = outputFiles[0].contents;
@@ -75,7 +77,19 @@ async function paketle(giris, ad, uzanti) {
   writeFileSync(join(cikti, dosya), icerik);
   return dosya;
 }
-const js = await paketle('kaynak/ana.ts', 'belge-karart', 'js');
+// PDF.js'in taranmış sayfa çözücüleri ve lisansları; sayfa çözücüleri yalnız gerekince çalıştırır.
+const pdfJs = (...p) => yol('node_modules/pdfjs-dist', ...p);
+const pdfEkleri = ['openjpeg_nowasm_fallback.js', 'jbig2_nowasm_fallback.js'];
+mkdirSync(join(cikti, 'pdf-ek'));
+for (const ek of pdfEkleri) cpSync(pdfJs('wasm', ek), join(cikti, 'pdf-ek', ek));
+writeFileSync(
+  join(cikti, 'pdf-ek/lisanslar.txt'),
+  [['PDF.js', 'LICENSE'], ...['PDFJS_OPENJPEG', 'OPENJPEG', 'PDFJS_JBIG2', 'JBIG2'].map((a) => [a, `wasm/LICENSE_${a}`])]
+    .map(([ad, dosya]) => `===== ${ad} =====\n\n${readFileSync(pdfJs(dosya), 'utf8').trim()}\n`)
+    .join('\n')
+);
+const pdf = await paketle('kaynak/pdf.ts', 'pdf', 'js', { ust: '/*! Mozilla PDF.js, Apache-2.0. Lisans: pdf-ek/lisanslar.txt */' });
+const js = await paketle('kaynak/ana.ts', 'belge-karart', 'js', { sabitler: { __PDF_PAKETI__: JSON.stringify(`./${pdf}`) } });
 const css = await paketle('kaynak/stil.css', 'stil', 'css');
 
 const kacis = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -167,7 +181,7 @@ writeFileSync(
   })
 );
 const altSayfalar = sayfalar.map((s) => s.goreli).filter((g) => g !== 'index.html');
-const dosyalar = ['./', ...altSayfalar, js, css, 'plus-jakarta-sans.woff2', 'ikon-512.png', 'manifest.webmanifest'];
+const dosyalar = ['./', ...altSayfalar, js, pdf, ...pdfEkleri.map((e) => `pdf-ek/${e}`), css, 'plus-jakarta-sans.woff2', 'ikon-512.png', 'manifest.webmanifest'];
 const surum = ozet(
   dosyalar.join() + ['index.html', ...altSayfalar].map((g) => readFileSync(join(cikti, g), 'utf8')).join('')
 );

@@ -184,12 +184,22 @@ a {
   cursor: progress;
 }
 
+.ac-dugmeleri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.giris .dugme {
+  border-color: #fff;
+  color: #fff;
+  font-size: 1.125rem;
+}
+
 .giris .dugme.ana {
   padding-inline: 2.25rem;
-  border-color: #fff;
   background: #fff;
   color: var(--altlik-koyu);
-  font-size: 1.125rem;
 }
 
 .ornek {
@@ -675,6 +685,40 @@ tbody th {
 
 .soru .dugme {
   width: 100%;
+}
+
+#sayfalar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 0.75rem;
+  max-height: 52dvh;
+  margin-bottom: 1rem;
+  overflow-y: auto;
+}
+
+#sayfalar button {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding: 0.5rem;
+  border: 1.5px solid var(--cizgi);
+  border-radius: 0.5rem;
+  background: var(--zemin-soluk);
+  color: var(--murekkep);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#sayfalar button:hover {
+  border-color: var(--murekkep);
+}
+
+#sayfalar canvas {
+  max-width: 100%;
+  max-height: 9rem;
 }
 
 .soru .dugme + .dugme {

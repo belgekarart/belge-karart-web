@@ -1,5 +1,7 @@
 import { duzenleyiciKur, el, hataMetni } from './duzenleyici';
+import { pdfMi, tuvaliBirak } from './motor';
 import { ornegiKur } from './ornek';
+import { pdfPaketiniYukle, pdfSayfasiAc } from './pdfSecici';
 
 const bildirim = el('bildirim');
 let bildirimSayaci: ReturnType<typeof setTimeout> | undefined;
@@ -17,33 +19,50 @@ function hataGoster(metin: string): void {
 }
 
 const duzenleyici = duzenleyiciKur(hataGoster);
-const secici = el<HTMLInputElement>('secici');
+const pdfDugmesi = document.querySelector<HTMLButtonElement>('[data-belge-ac="pdf-secici"]')!;
+const sayfaSecimi = el<HTMLDialogElement>('sayfa-secimi');
+const mesgulMu = () => duzenleyici.acikMi() || sayfaSecimi.open;
+/** PDF açılırken başka dosya seçilirse yalnız sonuncusu gösterilir. */
+let acmaNo = 0;
 
 async function ac(dosya: File | null | undefined): Promise<void> {
   if (!dosya) return;
+  acmaNo += 1;
+  const no = acmaNo;
   bildirim.hidden = true;
   document.body.classList.add('aciliyor');
+  const pdf = pdfMi(dosya);
+  pdfDugmesi.textContent = pdf ? 'Açılıyor…' : 'PDF seç';
   try {
-    await duzenleyici.ac(dosya);
+    const belge = pdf ? await pdfSayfasiAc(dosya, () => no === acmaNo) : dosya;
+    if (no === acmaNo && belge) await duzenleyici.ac(belge);
+    else if (belge instanceof HTMLCanvasElement) tuvaliBirak(belge);
   } catch (hata) {
-    hataGoster(hataMetni(hata));
+    if (no === acmaNo) hataGoster(hataMetni(hata));
   } finally {
-    document.body.classList.remove('aciliyor');
+    if (no === acmaNo) {
+      document.body.classList.remove('aciliyor');
+      pdfDugmesi.textContent = 'PDF seç';
+    }
   }
 }
 
+// Fotoğraf ve PDF ayrı seçilir: birleşik seçici Android'de galeri yerine dosya listesini açabiliyor.
 for (const dugme of document.querySelectorAll<HTMLButtonElement>('[data-belge-ac]')) {
+  const secici = el<HTMLInputElement>(dugme.dataset.belgeAc!);
   dugme.addEventListener('click', () => secici.click());
+  secici.addEventListener('change', () => {
+    const dosya = secici.files?.[0];
+    // Aynı dosya ikinci kez seçilince de olay gelsin.
+    secici.value = '';
+    void ac(dosya);
+  });
 }
-secici.addEventListener('change', () => {
-  const dosya = secici.files?.[0];
-  // Aynı dosya ikinci kez seçilince de olay gelsin.
-  secici.value = '';
-  void ac(dosya);
-});
+pdfDugmesi.addEventListener('click', () => void pdfPaketiniYukle().catch(() => {}));
+el('sayfa-vazgec').addEventListener('click', () => sayfaSecimi.close());
 
 document.addEventListener('paste', (olay) => {
-  if (duzenleyici.acikMi()) return;
+  if (mesgulMu()) return;
   const dosya = [...(olay.clipboardData?.files ?? [])][0];
   if (dosya) void ac(dosya);
 });
@@ -51,7 +70,7 @@ document.addEventListener('paste', (olay) => {
 document.addEventListener('dragover', (olay) => olay.preventDefault());
 document.addEventListener('drop', (olay) => {
   olay.preventDefault();
-  if (!duzenleyici.acikMi()) void ac(olay.dataTransfer?.files[0]);
+  if (!mesgulMu()) void ac(olay.dataTransfer?.files[0]);
 });
 
 // Örnek kart marka yazı tipiyle çizilsin; gelmezse sistem yazı tipi yeter.
